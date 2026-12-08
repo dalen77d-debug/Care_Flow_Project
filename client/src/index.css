@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { @apply bg-surface font-sans text-ink antialiased; font-feature-settings: "ss01" on; }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  ::selection { background: #D9C4FA; color: #24143D; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; outline-style: solid; }
+  button, input, select, textarea { font: inherit; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-primary { @apply btn bg-brand text-white shadow-sm hover:-translate-y-0.5 hover:bg-brand-dark hover:shadow-md; }
+  .btn-secondary { @apply btn border border-brand-mid bg-white text-brand hover:border-brand hover:bg-brand-light; }
+  .btn-ghost { @apply btn text-ink hover:bg-brand-light hover:text-brand; }
+  .btn-danger { @apply btn bg-bad text-white hover:opacity-90; }
+  .card { @apply rounded-2xl border border-[#EEEAF4] bg-white shadow-card; }
+  .field { @apply w-full rounded-xl border border-[#E4DFEB] bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 transition focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10; }
+  .field-error { @apply border-bad; }
+  .input { @apply field; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+}
+
+/* Premium, restrained surfaces shared across every role. */
+#root { min-height: 100vh; }
+.card { transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease; }
+.card:hover { border-color: #E2D7F3; }
+.table-premium thead { background: #FAF8FD; }
+.table-premium th { @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
+.table-premium td { @apply px-4 py-3.5 text-sm; }
+
+@keyframes ticket-in { from { opacity: 0; transform: translateY(14px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
+.ticket-in { animation: ticket-in .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(57,127,120,.45); } 100% { box-shadow: 0 0 0 10px rgba(57,127,120,0); } }
+.live-dot { animation: pulse-ring 1.6s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ticket-in, .live-dot { animation: none; } * { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
