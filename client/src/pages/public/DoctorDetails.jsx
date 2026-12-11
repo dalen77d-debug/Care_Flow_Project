@@ -7,18 +7,19 @@ import { PageSpinner } from '../../components/ui/Spinner';
 import Alert from '../../components/ui/Alert';
 import { DAY_NAMES, money } from '../../lib/format';
 
-export default function DoctorDetails() {
+export default function DoctorDetails({ patientMode = false }) {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data: d, loading, error } = useFetch(`/doctors/${id}`);
+  const doctorsPath = patientMode ? '/patient/doctors' : '/doctors';
 
   if (loading) return <PageSpinner />;
   if (error) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <Alert title={error.status === 404 ? 'This doctor is not available' : 'Doctor could not be loaded'}>{error.status === 404 ? 'The profile may have been removed or is not currently accepting patients.' : error.message}</Alert>
-        <Link to="/doctors" className="btn-secondary mt-4">Back to all doctors</Link>
+        <Link to={doctorsPath} className="btn-secondary mt-4">Back to all doctors</Link>
       </div>
     );
   }
@@ -26,6 +27,7 @@ export default function DoctorDetails() {
   const name = d.userId?.name;
   const bookTarget = `/patient/book?doctorId=${d._id}`;
   const book = () => {
+    if (patientMode) return navigate(bookTarget);
     if (!user) return navigate('/login', { state: { from: { pathname: '/patient/book', search: `?doctorId=${d._id}` } } });
     if (user.role !== 'patient') return;
     navigate(bookTarget);
@@ -34,7 +36,7 @@ export default function DoctorDetails() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <Link to="/doctors" className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> All doctors</Link>
+      <Link to={doctorsPath} className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> All doctors</Link>
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <section className="card p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -42,7 +44,8 @@ export default function DoctorDetails() {
             <div>
               <h1 className="text-3xl font-bold">{name}</h1>
               <p className="mt-1 font-semibold text-brand">{d.specialty}</p>
-              <p className="text-sm text-slate-500">{d.departmentId?.name} · {d.doctorId}</p>
+              <p className="text-sm text-slate-500">{d.departmentId?.name || 'Department not listed'}</p>
+              <p className="text-sm text-slate-500">Doctor ID: {d.doctorId || '—'}</p>
             </div>
           </div>
           {d.biography && <><h2 className="mt-8 text-lg font-semibold">About</h2><p className="mt-2 max-w-prose text-slate-700">{d.biography}</p></>}
@@ -59,7 +62,7 @@ export default function DoctorDetails() {
             {user && user.role !== 'patient' ? (
               <p className="text-sm text-slate-600">Appointments are booked from a patient account. Reception staff can book on a patient’s behalf.</p>
             ) : (
-              <button className="btn-primary w-full !py-3" onClick={book}><CalendarPlus className="h-4 w-4" aria-hidden="true" /> Book appointment</button>
+              <button className="btn-primary w-full !py-3" onClick={book}><CalendarPlus className="h-4 w-4" aria-hidden="true" /> Book Appointment</button>
             )}
             {!user && <p className="mt-2 text-center text-xs text-slate-500">You’ll be asked to log in first.</p>}
           </div>

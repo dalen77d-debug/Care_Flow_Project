@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, UserRound, Stethoscope, CalendarPlus, CalendarCheck, Ticket, Bell, CalendarClock,
+  LayoutDashboard, Stethoscope, CalendarPlus, CalendarCheck, Ticket, Bell, CalendarClock,
   ClipboardList, Users, UserPlus, Search, ScanLine, Building2, Settings, BarChart3, ShieldCheck, UserCog, Hourglass,
 } from 'lucide-react';
 
@@ -15,14 +15,12 @@ export const NAV = {
     { to: '/patient/appointments', label: 'My appointments', icon: CalendarCheck },
     { to: '/patient/queue', label: 'Queue tracking', icon: Ticket },
     { to: '/patient/notifications', label: 'Notifications', icon: Bell },
-    { to: '/patient/profile', label: 'My profile', icon: UserRound },
   ],
   doctor: [
     { to: '/doctor', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/doctor/appointments', label: 'Appointments', icon: CalendarCheck },
     { to: '/doctor/schedule', label: 'My schedule', icon: CalendarClock },
     { to: '/doctor/notifications', label: 'Notifications', icon: Bell },
-    { to: '/doctor/profile', label: 'My profile', icon: UserRound },
   ],
   receptionist: [
     { to: '/receptionist', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -49,15 +47,15 @@ export const NAV = {
 
 export const STATUS_STYLE = {
   pending: { label: 'Pending', cls: 'bg-warn-light text-warn' },
-  confirmed: { label: 'Confirmed', cls: 'bg-brand-light text-brand' },
+  confirmed: { label: 'Confirmed', cls: 'bg-ok-light text-ok' },
   rejected: { label: 'Rejected', cls: 'bg-bad-light text-bad' },
   cancelled: { label: 'Cancelled', cls: 'bg-bad-light text-bad' },
-  checked_in: { label: 'Checked in', cls: 'bg-brand-light text-brand-dark' },
-  in_progress: { label: 'In progress', cls: 'bg-warn-light text-warn' },
+  checked_in: { label: 'Checked in', cls: 'bg-ok-light text-ok' },
+  in_progress: { label: 'In progress', cls: 'bg-info-light text-info' },
   completed: { label: 'Completed', cls: 'bg-ok-light text-ok' },
   waiting: { label: 'Waiting', cls: 'bg-warn-light text-warn' },
-  arrived: { label: 'Arrived', cls: 'bg-brand-light text-brand' },
-  now_serving: { label: 'Now serving', cls: 'bg-ok-light text-ok' },
+  arrived: { label: 'Arrived', cls: 'bg-ok-light text-ok' },
+  now_serving: { label: 'Now serving', cls: 'bg-info-light text-info' },
   skipped: { label: 'Skipped', cls: 'bg-slate-100 text-slate-600' },
   active: { label: 'Active', cls: 'bg-ok-light text-ok' },
   inactive: { label: 'Inactive', cls: 'bg-slate-100 text-slate-600' },

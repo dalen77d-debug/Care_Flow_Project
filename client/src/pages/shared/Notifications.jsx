@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import api from '../../api/client';
 import useFetch from '../../hooks/useFetch';
 import { PageSpinner } from '../../components/ui/Spinner';
@@ -13,23 +13,54 @@ import { timeAgo } from '../../lib/format';
 export default function Notifications() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
+  const [actionError, setActionError] = useState('');
+  const [updatingId, setUpdatingId] = useState('');
+  const [markingAll, setMarkingAll] = useState(false);
   const { data, meta, extra, loading, error, reload } = useFetch('/notifications', { params: { unread: unreadOnly || undefined, page, limit: 15 } });
 
-  const markRead = async (id) => { await api.patch(`/notifications/${id}/read`).catch(() => {}); reload(); window.dispatchEvent(new Event('careflow:notifications')); };
-  const markAll = async () => { await api.patch('/notifications/read-all').catch(() => {}); reload(); window.dispatchEvent(new Event('careflow:notifications')); };
+  const markRead = async (id) => {
+    setActionError('');
+    setUpdatingId(id);
+    try {
+      await api.patch(`/notifications/${id}/read`);
+      await reload();
+      window.dispatchEvent(new Event('careflow:notifications'));
+    } catch (requestError) {
+      setActionError(requestError.message);
+    } finally {
+      setUpdatingId('');
+    }
+  };
+  const markAll = async () => {
+    setActionError('');
+    setMarkingAll(true);
+    try {
+      await api.patch('/notifications/read-all');
+      await reload();
+      window.dispatchEvent(new Event('careflow:notifications'));
+    } catch (requestError) {
+      setActionError(requestError.message);
+    } finally {
+      setMarkingAll(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-xl bg-white p-1 shadow-card ring-1 ring-slate-200" role="group" aria-label="Filter">
           {[['All', false], [`Unread${extra?.unread ? ` (${extra.unread})` : ''}`, true]].map(([label, v]) => (
-            <button key={label} onClick={() => { setUnreadOnly(v); setPage(1); }} aria-pressed={unreadOnly === v}
-              className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold ${unreadOnly === v ? 'bg-brand text-white' : 'text-slate-600 hover:bg-surface'}`}>{label}</button>
+            <button type="button" key={label} onClick={() => { setUnreadOnly(v); setPage(1); }} aria-pressed={unreadOnly === v}
+              className={`min-h-10 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors ${unreadOnly === v ? 'bg-brand text-white shadow-sm' : 'text-slate-600 hover:bg-surface'}`}>{label}</button>
           ))}
         </div>
-        <button className="btn-secondary" onClick={markAll} disabled={!extra?.unread}><CheckCheck className="h-4 w-4" aria-hidden="true" /> Mark all as read</button>
+        <button type="button" className="btn-secondary" onClick={markAll} disabled={loading || !extra?.unread || markingAll || Boolean(updatingId)} aria-busy={markingAll}>
+          {markingAll ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CheckCheck className="h-4 w-4" aria-hidden="true" />}
+          {markingAll ? 'Marking as read…' : loading ? 'Loading notifications…' : extra?.unread ? 'Mark all as read' : 'You’re all caught up'}
+        </button>
       </div>
 
+      {actionError && <Alert title="Could not update notifications">{actionError}</Alert>}
       {loading && !data ? <PageSpinner /> : error ? <Alert title="Notifications could not be loaded">{error.message}</Alert> : data.length === 0 ? (
         <EmptyState icon={Bell} title={unreadOnly ? 'No unread notifications' : 'No notifications yet'}>Updates about your appointments and queue will show up here.</EmptyState>
       ) : (
@@ -45,7 +76,10 @@ export default function Notifications() {
                   {n.link && <Link to={n.link} onClick={() => !n.isRead && markRead(n._id)} className="font-semibold text-brand hover:underline">Open</Link>}
                 </p>
               </div>
-              {!n.isRead && <button className="shrink-0 text-xs font-semibold text-brand hover:underline" onClick={() => markRead(n._id)}>Mark as read</button>}
+              {!n.isRead && <button type="button" className="btn-ghost min-h-9 shrink-0 !px-3 !py-1.5 text-xs" onClick={() => markRead(n._id)} disabled={Boolean(updatingId) || markingAll}>
+                {updatingId === n._id && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                {updatingId === n._id ? 'Updating…' : 'Mark as read'}
+              </button>}
             </li>
           ))}
         </ul>

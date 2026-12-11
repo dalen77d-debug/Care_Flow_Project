@@ -1,4 +1,4 @@
-const { Department, Doctor } = require('../models');
+const { Appointment, Department, Doctor, Schedule } = require('../models');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { nextId } = require('../utils/idGenerator');
@@ -7,7 +7,10 @@ const { logActivity } = require('../utils/activityLogger');
 const isAdmin = (req) => req.user?.role === 'admin';
 
 exports.list = asyncHandler(async (req, res) => {
-  const filter = isAdmin(req) && req.query.status ? { status: req.query.status } : isAdmin(req) ? {} : { status: 'active' };
+  const filter = isAdmin(req)
+    ? { archivedAt: req.query.archived === 'true' ? { $ne: null } : null }
+    : { status: 'active', archivedAt: null };
+  if (isAdmin(req) && req.query.status) filter.status = req.query.status;
   const departments = await Department.find(filter).sort({ name: 1 }).lean();
   // Count only doctors the public can actually see
   const counts = await Doctor.aggregate([
@@ -35,6 +38,8 @@ exports.create = asyncHandler(async (req, res) => {
 exports.update = asyncHandler(async (req, res) => {
   const dep = await Department.findById(req.params.id);
   if (!dep) throw new AppError('Department not found', 404);
+  if (dep.archivedAt && req.body.status === 'active')
+    throw new AppError('Archived departments cannot be reactivated', 409);
   Object.assign(dep, req.body);
   await dep.save();
   await logActivity({ userId: req.user._id, action: 'DEPARTMENT_UPDATED', entity: 'Department', entityId: dep._id,
@@ -46,8 +51,13 @@ exports.update = asyncHandler(async (req, res) => {
 exports.remove = asyncHandler(async (req, res) => {
   const dep = await Department.findById(req.params.id);
   if (!dep) throw new AppError('Department not found', 404);
-  if (await Doctor.exists({ departmentId: dep._id }))
-    throw new AppError('Department has doctors assigned. Deactivate it instead of deleting.', 409);
+  const doctorIds = await Doctor.find({ departmentId: dep._id }).distinct('_id');
+  const [schedules, appointments] = await Promise.all([
+    Schedule.countDocuments({ doctorId: { $in: doctorIds } }),
+    Appointment.countDocuments({ departmentId: dep._id }),
+  ]);
+  if (doctorIds.length || schedules || appointments)
+    throw new AppError(`Department is still referenced by ${doctorIds.length} doctor(s), ${schedules} schedule(s), and ${appointments} appointment(s). Deactivate it instead of deleting.`, 409);
   await dep.deleteOne();
   await logActivity({ userId: req.user._id, action: 'DEPARTMENT_DELETED', entity: 'Department', entityId: dep._id,
     description: `Deleted department ${dep.name}`, ip: req.ip });

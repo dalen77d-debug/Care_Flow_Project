@@ -16,15 +16,15 @@ export default function PublicLayout() {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const linkCls = ({ isActive }) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-brand-light text-brand' : 'text-slate-700 hover:bg-surface'}`;
+    `block w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-200 md:w-auto ${isActive ? 'bg-brand-light text-brand shadow-sm' : 'text-slate-700 hover:bg-white hover:text-ink'}`;
 
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-white/95 shadow-sm backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Logo />
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 rounded-full border border-[var(--color-border)] bg-surface/80 p-1 shadow-sm md:flex" aria-label="Main">
             {links.map((l) => <NavLink key={l.to} {...l} className={linkCls}>{l.label}</NavLink>)}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
@@ -32,7 +32,7 @@ export default function PublicLayout() {
               <Link to={ROLE_HOME[user.role]} className="btn-primary">Go to dashboard</Link>
             ) : (
               <>
-                <Link to="/login" className="btn-ghost">Log in</Link>
+                <Link to="/login" className="btn-ghost hover:!bg-brand-dark hover:!text-white active:!text-white">Log in</Link>
                 <Link to="/register" className="btn-primary">Create account</Link>
               </>
             )}
@@ -42,12 +42,12 @@ export default function PublicLayout() {
           </button>
         </div>
         {open && (
-          <nav id="mobile-nav" className="space-y-1 border-t border-slate-200 bg-white px-4 py-3 md:hidden" aria-label="Mobile" onClick={() => setOpen(false)}>
+          <nav id="mobile-nav" className="space-y-1 border-t border-[var(--color-border)] bg-white px-4 py-3 shadow-lg md:hidden" aria-label="Mobile" onClick={() => setOpen(false)}>
             {links.map((l) => <NavLink key={l.to} {...l} className={linkCls}>{l.label}</NavLink>)}
             <div className="flex gap-2 pt-2">
               {user ? <Link to={ROLE_HOME[user.role]} className="btn-primary flex-1">Go to dashboard</Link> : (
                 <>
-                  <Link to="/login" className="btn-secondary flex-1">Log in</Link>
+                  <Link to="/login" className="btn-secondary flex-1 hover:!bg-brand-dark hover:!text-white active:!text-white">Log in</Link>
                   <Link to="/register" className="btn-primary flex-1">Create account</Link>
                 </>
               )}

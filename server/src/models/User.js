@@ -13,7 +13,10 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, minlength: 8, select: false },
     phone: { type: String, required: true, trim: true, match: [/^[+\d][\d\s-]{6,19}$/, 'Invalid phone number'] },
     role: { type: String, enum: ROLES, required: true, default: 'patient', index: true },
+    profileImage: { type: String, default: null },
+    profileImagePublicId: { type: String, default: null, select: false },
     isActive: { type: Boolean, default: true },
+    deletedAt: { type: Date, default: null },
     lastLoginAt: Date,
     mustChangePassword: { type: Boolean, default: false }, // set for walk-in patients given a temporary password
   },
@@ -31,7 +34,12 @@ userSchema.methods.comparePassword = function (plain) {
 };
 
 userSchema.set('toJSON', {
-  transform: (_doc, ret) => { delete ret.password; delete ret.__v; return ret; },
+  transform: (_doc, ret) => {
+    delete ret.password;
+    delete ret.profileImagePublicId;
+    delete ret.__v;
+    return ret;
+  },
 });
 
 module.exports = mongoose.model('User', userSchema);

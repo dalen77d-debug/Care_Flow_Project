@@ -29,10 +29,11 @@ const staffUpdatePatientSchema = z.object({
   emergencyContact,
 }).partial().strict();
 
-// Patients may edit contact details only; identity fields (DOB, gender) need staff verification.
 const selfUpdatePatientSchema = z.object({
   name: z.string().trim().min(2).max(100),
   phone,
+  dateOfBirth: dob,
+  gender: z.enum(['male', 'female', 'other']),
   address: z.string().trim().min(3).max(300),
   emergencyContact,
 }).partial().strict();

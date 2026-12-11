@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CalendarDays, ClipboardCheck, Clock, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, ClipboardCheck, Clock, UserPlus, Users } from 'lucide-react';
 import { useLoad, PageTitle, Panel, Loading, Status } from '../../components/StaffUI';
 
 const cards = [
@@ -20,14 +20,14 @@ export default function ReceptionDashboard() {
       <Loading loading={q.loading} error={q.error} onRetry={q.refresh} />
       {d.cards && (
         <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             {cards.map(([key, label, Icon]) => (
-              <div key={key} className="card grid grid-cols-[auto_1fr] grid-rows-[auto_auto] items-center gap-x-3 px-4 py-3">
-                <div className="row-span-2 rounded-xl bg-brand-light p-3 text-brand">
+              <div key={key} className="card grid grid-cols-[auto_1fr] grid-rows-[auto_auto] items-center gap-x-4 px-4 py-4 hover:-translate-y-0.5">
+                <div className="row-span-2 rounded-2xl bg-gradient-to-br from-brand-light to-seafoam-light p-3.5 text-link ring-1 ring-brand/10">
                   <Icon className="h-5 w-5" />
                 </div>
                 <p className="text-xs text-slate-500">{label}</p>
-                <p className="text-2xl font-bold">{d.cards[key] ?? 0}</p>
+                <p className="mt-1 font-display text-3xl font-bold leading-none">{d.cards[key] ?? 0}</p>
               </div>
             ))}
           </div>
@@ -64,7 +64,7 @@ export default function ReceptionDashboard() {
                 {!d.waitingList?.length && (
                   <p className="text-sm text-slate-500">No patients are waiting.</p>
                 )}
-                <Link className="btn-primary mt-3 inline-flex" to="/receptionist/queue">Open queue board</Link>
+                <Link className="btn-primary mt-3 inline-flex w-full justify-between hover:!text-black active:!text-black focus-visible:!text-black sm:w-auto" to="/receptionist/queue">Open queue board <ArrowRight className="h-4 w-4" /></Link>
               </div>
             </Panel>
           </div>

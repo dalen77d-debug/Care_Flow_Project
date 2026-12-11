@@ -2,7 +2,7 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
 
-let replSet, app, User, Patient, Appointment, adminToken, patientToken, receptionistToken, receptionistId;
+let replSet, app, User, Patient, Appointment, Department, adminToken, patientToken, receptionistToken, receptionistId;
 const login = async (email, password) => (await request(app).post('/api/auth/login').send({ email, password })).body.token;
 
 beforeAll(async () => {
@@ -12,7 +12,7 @@ beforeAll(async () => {
   process.env.NODE_ENV = 'test';
   await mongoose.connect(process.env.MONGO_URI);
   app = require('../src/app');
-  ({ User, Patient, Appointment } = require('../src/models'));
+  ({ User, Patient, Appointment, Department } = require('../src/models'));
   await User.create({ name: 'Admin', email: 'admin@t.com', phone: '+1234567', password: 'Passw0rdX', role: 'admin' });
   adminToken = await login('admin@t.com', 'Passw0rdX');
   await request(app).post('/api/auth/register').send({
@@ -36,6 +36,30 @@ describe('role-based access', () => {
     receptionistToken = await login('rita@t.com', 'Passw0rdX');
     expect((await request(app).get('/api/users').set('Authorization', `Bearer ${receptionistToken}`)).status).toBe(403);
     expect((await request(app).put('/api/admin/settings').set('Authorization', `Bearer ${receptionistToken}`).send({})).status).toBe(403);
+  });
+  test('staff role selection is stored correctly and account lists filter by role', async () => {
+    const adminCreate = await request(app).post('/api/users').set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Second Admin', email: 'admin2@t.com', phone: '+1234567', password: 'Passw0rdX', role: 'admin' });
+    expect(adminCreate.status).toBe(201);
+    expect((await User.findOne({ email: 'admin2@t.com' })).role).toBe('admin');
+
+    const department = await Department.create({ departmentId: 'DEP-ROLE-TEST', name: 'Role Test' });
+    const doctorCreate = await request(app).post('/api/doctors').set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Dr Role', email: 'doctor-role@t.com', phone: '+1234567', password: 'Passw0rdX',
+        departmentId: String(department._id), specialty: 'Cardiology', licenseNumber: 'LIC-ROLE-TEST',
+      });
+    expect(doctorCreate.status).toBe(201);
+    expect((await User.findOne({ email: 'doctor-role@t.com' })).role).toBe('doctor');
+
+    for (const role of ['patient', 'doctor', 'receptionist', 'admin']) {
+      const response = await request(app).get(`/api/users?role=${role}`).set('Authorization', `Bearer ${adminToken}`);
+      expect(response.status).toBe(200);
+      expect(response.body.data.length).toBeGreaterThan(0);
+      expect(response.body.data.every((user) => user.role === role)).toBe(true);
+    }
+    const doctorList = await request(app).get('/api/users?role=doctor').set('Authorization', `Bearer ${adminToken}`);
+    expect(doctorList.body.data[0].doctorProfile.specialty).toBe('Cardiology');
   });
   test('admin can create and deactivate only receptionist accounts through the receptionist operations', async () => {
     const created = await request(app).post('/api/users/receptionists').set('Authorization', `Bearer ${adminToken}`)
@@ -84,12 +108,22 @@ describe('role-based access', () => {
       gender: 'male', address: 'X street', role: 'admin' });
     expect(res.body.user.role).toBe('patient');
   });
-  test('admin cannot deactivate self or last admin; deactivated users cannot log in', async () => {
+  test('admin cannot deactivate self; patient deletion preserves records and blocks login', async () => {
     const me = await User.findOne({ email: 'admin@t.com' });
     expect((await request(app).delete(`/api/users/${me._id}`).set('Authorization', `Bearer ${adminToken}`)).status).toBe(400);
     const pat = await User.findOne({ email: 'pat@t.com' });
-    expect((await request(app).delete(`/api/users/${pat._id}`).set('Authorization', `Bearer ${adminToken}`)).status).toBe(200);
+    expect((await request(app).delete(`/api/users/patients/${pat._id}`).set('Authorization', `Bearer ${adminToken}`)).status).toBe(200);
     expect((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${patientToken}`)).status).toBe(401);
+    expect((await request(app).post('/api/auth/login').send({ email: pat.email, password: 'Passw0rdX' })).status).toBe(403);
+    expect((await User.findById(pat._id)).deletedAt).toBeInstanceOf(Date);
+    expect(await Patient.exists({ userId: pat._id })).toBeTruthy();
+    expect(await Appointment.exists({ appointmentId: 'APT-TEST-RECEPTIONIST-SAFE' })).toBeTruthy();
+  });
+  test('patient deletion cannot target other account roles and validates ids', async () => {
+    const receptionist = await User.findOne({ role: 'receptionist' });
+    expect((await request(app).delete(`/api/users/patients/${receptionist._id}`).set('Authorization', `Bearer ${adminToken}`)).status).toBe(400);
+    expect((await request(app).delete('/api/users/patients/not-an-id').set('Authorization', `Bearer ${adminToken}`)).status).toBe(404);
+    expect((await User.findById(receptionist._id)).isActive).toBe(true);
   });
   test('activity log records admin actions', async () => {
     const res = await request(app).get('/api/admin/activity-logs?action=STAFF_CREATED').set('Authorization', `Bearer ${adminToken}`);

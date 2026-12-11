@@ -4,6 +4,7 @@ const { protect, authorize, optionalAuth } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const { createDepartmentSchema, updateDepartmentSchema } = require('../validators/departmentValidators');
 
+router.post('/bulk-delete', protect, authorize('admin'), require('../controllers/bulkDeleteController').departments);
 router.get('/', optionalAuth, ctrl.list);
 router.get('/:id', optionalAuth, ctrl.get);
 router.post('/', protect, authorize('admin'), validate(createDepartmentSchema), ctrl.create);

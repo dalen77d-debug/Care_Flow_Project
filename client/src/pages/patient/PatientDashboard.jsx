@@ -23,7 +23,7 @@ export default function PatientDashboard() {
           <h2 className="text-2xl font-bold">Hello, {user.name.split(' ')[0]}</h2>
           <p className="text-sm text-slate-600">Patient ID {profile.patientId}</p>
         </div>
-        <Link to="/patient/book" className="btn-primary"><CalendarPlus className="h-4 w-4" aria-hidden="true" /> Book appointment</Link>
+        <Link to="/patient/book" className="btn-primary hover:!text-black active:!text-black focus-visible:!text-black"><CalendarPlus className="h-4 w-4" aria-hidden="true" /> Book appointment</Link>
       </div>
 
       {todayQueue.length > 0 && (

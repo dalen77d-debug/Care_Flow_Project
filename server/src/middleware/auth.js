@@ -12,7 +12,7 @@ const protect = asyncHandler(async (req, _res, next) => {
 
   const payload = jwt.verify(token, process.env.JWT_SECRET);
   const user = await User.findById(payload.sub);
-  if (!user || !user.isActive) throw new AppError('Account not found or deactivated', 401);
+  if (!user || !user.isActive || user.deletedAt) throw new AppError('Account not found or deactivated', 401);
   req.user = user;
   next();
 });
@@ -33,7 +33,7 @@ const optionalAuth = async (req, _res, next) => {
     if (token) {
       const payload = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(payload.sub);
-      if (user && user.isActive) req.user = user;
+      if (user && user.isActive && !user.deletedAt) req.user = user;
     }
   } catch (_) { /* treat as anonymous */ }
   next();

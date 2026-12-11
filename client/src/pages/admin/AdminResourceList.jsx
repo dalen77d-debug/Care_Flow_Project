@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { PageTitle,Loading,useLoad,Notice } from '../../components/StaffUI';
 import api from '../../api/client';
 import Modal from '../../components/ui/Modal';
+import BulkImportPanel from '../../components/admin/BulkImportPanel';
+import BulkDeleteControls from '../../components/admin/BulkDeleteControls';
 import { Eye, EyeOff } from 'lucide-react';
 const configs={
  appointments:{title:'Appointment management',url:'/appointments',fields:['appointmentId','patientId.userId.name','doctorId.userId.name','appointmentDate','appointmentTime','status'],label:'Appointment'},
@@ -25,7 +27,10 @@ export default function AdminResourceList({kind}){
  const [confirmDelete,setConfirmDelete]=useState(null);
  const [deleteError,setDeleteError]=useState('');
  const [deleting,setDeleting]=useState(false);
- const params={...(cfg.params||{}),...(search?{search}:{}),limit:100};
+ const [importMode,setImportMode]=useState(false);
+ const [selectedIds,setSelectedIds]=useState([]);
+ const [showArchived,setShowArchived]=useState(false);
+ const params={...(cfg.params||{}),...(isReceptionists?{status:showArchived?'deleted':'active'}:{}),...(search?{search}:{}),limit:100};
  const {data,loading,error,refresh}=useLoad(cfg.url,params);
  const rows=Array.isArray(data)?data:(data?.data||[]);
 
@@ -61,7 +66,7 @@ export default function AdminResourceList({kind}){
  };
  const displayValue=(record,field)=>{
   const raw=value(record,field);
-  if(field==='isActive')return raw?'Active':'Inactive';
+  if(field==='isActive')return record.deletedAt?'Archived':raw?'Active':'Inactive';
   if(field==='createdAt'&&raw)return new Date(raw).toLocaleDateString();
   return String(raw??'—');
  };
@@ -70,21 +75,28 @@ export default function AdminResourceList({kind}){
  return <>
   <PageTitle title={cfg.title} subtitle="View and monitor records stored in the CareFlow database." action={
    <div className="flex gap-2">
-    {isReceptionists&&<button className="btn-primary" onClick={()=>{setMessage('');setShowPassword(false);setShowConfirmPassword(false);setCreateOpen(true);}}>+ Create Receptionist</button>}
     <button className="btn-secondary" onClick={refresh}>Refresh</button>
    </div>
   }/>
+  {isReceptionists&&<BulkImportPanel type="receptionists" mode={importMode?'import':'manual'} onModeChange={(next)=>setImportMode(next==='import')} onAddOne={()=>{setImportMode(false);setMessage('');setShowPassword(false);setShowConfirmPassword(false);setCreateOpen(true);}} onComplete={refresh}/>}
+  {isReceptionists&&<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+   <label className="text-sm font-medium">Records<select className="field mt-1" value={showArchived?'archived':'current'} onChange={e=>{setSelectedIds([]);setShowArchived(e.target.value==='archived');}}><option value="current">Current</option><option value="archived">Archived</option></select></label>
+  </div>}
+  {isReceptionists&&!showArchived&&<BulkDeleteControls records={rows.filter(user=>user.role==='receptionist'&&user.isActive&&!user.deletedAt)} entity="receptionist" endpoint="/users/receptionists/bulk-delete"
+   selectedIds={selectedIds} setSelectedIds={setSelectedIds} getName={user=>user.name} onComplete={refresh}/>}
   {kind!=='queue'&&<input className="field mb-4 max-w-sm" placeholder={`Search ${cfg.label.toLowerCase()} records`} value={search} onChange={e=>setSearch(e.target.value)}/>}
   {message&&<Notice error={/cannot|failed|error|not found/i.test(message)}>{message}</Notice>}
   {kind==='queue'&&<div className="mb-4"><button className="btn-primary" onClick={callNext}>Call next patient</button></div>}
   <section className="card overflow-x-auto p-5">
    <Loading loading={loading} error={error} onRetry={refresh}/>
    <table className="w-full text-left text-sm">
-    <thead><tr>{cfg.fields.map(f=><th className="border-b p-2 capitalize" key={f}>{f==='isActive'?'Is Active':f==='createdAt'?'Created At':f.split('.').at(-1).replaceAll(/([A-Z])/g,' $1')}</th>)}{(kind==='appointments'||isReceptionists)&&<th className="border-b p-2">Action</th>}</tr></thead>
+    <thead><tr>{isReceptionists&&<th className="border-b p-2">Select</th>}{cfg.fields.map(f=><th className="border-b p-2 capitalize" key={f}>{f==='isActive'?'Is Active':f==='createdAt'?'Created At':f.split('.').at(-1).replaceAll(/([A-Z])/g,' $1')}</th>)}{(kind==='appointments'||isReceptionists)&&<th className="border-b p-2">Action</th>}</tr></thead>
     <tbody className="divide-y divide-slate-100">{rows.map((r,i)=><tr key={r._id||i}>
+     {isReceptionists&&<td className="p-2"><input type="checkbox" aria-label={`Select ${r.name}`} disabled={showArchived||!r.isActive||Boolean(r.deletedAt)}
+      checked={selectedIds.includes(String(r._id))} onChange={e=>setSelectedIds(current=>e.target.checked?[...current,String(r._id)]:current.filter(id=>id!==String(r._id)))}/></td>}
      {cfg.fields.map(f=><td className="p-2" key={f}>{displayValue(r,f)}</td>)}
      {kind==='appointments'&&<td className="p-2">{r.status==='pending'&&<div className="flex gap-2"><button className="font-semibold text-ok" onClick={()=>act(r._id,'confirmed')}>Approve</button><button className="font-semibold text-bad" onClick={()=>act(r._id,'rejected')}>Reject</button></div>}</td>}
-     {isReceptionists&&<td className="p-2"><button className="font-semibold text-bad hover:underline" onClick={()=>{setDeleteError('');setConfirmDelete(r);}}>Delete</button></td>}
+     {isReceptionists&&<td className="p-2">{!showArchived&&!r.deletedAt&&<button className="font-semibold text-bad hover:underline" onClick={()=>{setDeleteError('');setConfirmDelete(r);}}>Delete</button>}</td>}
     </tr>)}</tbody>
    </table>
    {!loading&&!rows.length&&<p className="py-8 text-center text-sm text-slate-500">No {cfg.label.toLowerCase()} records found.</p>}

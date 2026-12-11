@@ -47,6 +47,7 @@ export default function BookAppointment() {
     return list;
   }, [doctors.data, preset.data, departmentId]);
   const doctor = doctorList.find((d) => d._id === doctorId);
+  const department = departments.data?.find((item) => item._id === departmentId);
 
   const chooseDepartment = (id) => { setDepartmentId(id); setDoctorId(''); setDate(''); setTime(''); setWindows([undefined]); };
   const chooseDoctor = (id) => { setDoctorId(id); setDate(''); setTime(''); setWindows([undefined]); };
@@ -73,6 +74,7 @@ export default function BookAppointment() {
   }, [doctorId, date, time, reason, navigate, slots, calendar]);
 
   const ready = doctorId && date && time && reason.trim().length >= 3;
+  const completedSteps = [departmentId, doctorId, date, time, reason.trim().length >= 3].filter(Boolean).length;
   const freeSlots = slots.data?.slots?.filter((s) => s.available) || [];
 
   return (
@@ -83,7 +85,9 @@ export default function BookAppointment() {
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Department">
               {departments.data?.map((d) => (
                 <button type="button" key={d._id} role="radio" aria-checked={departmentId === d._id} onClick={() => chooseDepartment(d._id)}
-                  className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${departmentId === d._id ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white hover:bg-brand-light'}`}>{d.name}</button>
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${departmentId === d._id ? 'border-brand bg-brand text-white shadow-sm' : 'border-slate-300 bg-white text-ink hover:border-brand/50 hover:bg-brand-light'}`}>
+                  {departmentId === d._id && <Check className="h-4 w-4" aria-hidden="true" />}{d.name}
+                </button>
               ))}
             </div>
           )}
@@ -95,9 +99,10 @@ export default function BookAppointment() {
               <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Doctor">
                 {doctorList.map((d) => (
                   <button type="button" key={d._id} role="radio" aria-checked={doctorId === d._id} onClick={() => chooseDoctor(d._id)}
-                    className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${doctorId === d._id ? 'border-brand bg-brand-light' : 'border-slate-200 hover:bg-surface'}`}>
+                    className={`flex min-h-16 items-center gap-3 rounded-2xl border p-3 text-left transition-all ${doctorId === d._id ? 'border-brand bg-brand-light shadow-sm' : 'border-slate-200 bg-white hover:border-brand/40 hover:bg-surface'}`}>
                     <Avatar name={d.userId?.name} src={d.profileImage} />
                     <span className="min-w-0"><span className="block truncate font-semibold">{d.userId?.name}</span><span className="block truncate text-sm text-slate-600">{d.specialty}</span></span>
+                    {doctorId === d._id && <Check className="ml-auto h-5 w-5 shrink-0 text-brand" aria-hidden="true" />}
                   </button>
                 ))}
               </div>
@@ -122,7 +127,9 @@ export default function BookAppointment() {
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5" role="radiogroup" aria-label="Time">
                 {slots.data.slots.map((s) => (
                   <button type="button" key={s.time} role="radio" aria-checked={time === s.time} disabled={!s.available} onClick={() => setTime(s.time)}
-                    className={`rounded-xl border px-2 py-2.5 text-sm font-semibold transition-colors ${time === s.time ? 'border-brand bg-brand text-white' : s.available ? 'border-slate-300 bg-white hover:bg-brand-light' : 'cursor-not-allowed border-transparent bg-surface text-slate-400 line-through'}`}>{s.time}</button>
+                    className={`min-h-11 rounded-xl border px-2 py-2.5 text-sm font-semibold transition-all ${time === s.time ? 'border-brand bg-brand text-white shadow-sm' : s.available ? 'border-slate-300 bg-white text-ink hover:border-brand/50 hover:bg-brand-light' : 'cursor-not-allowed border-transparent bg-surface text-slate-400 line-through'}`}>
+                    {time === s.time && <Check className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />}{s.time}
+                  </button>
                 ))}
               </div>
             )}
@@ -139,17 +146,31 @@ export default function BookAppointment() {
       </div>
 
       <aside className="lg:sticky lg:top-24 lg:h-fit">
-        <div className="card space-y-4 p-5">
-          <h2 className="text-lg font-semibold">Your appointment</h2>
+        <div className="card space-y-4 border-brand/20 bg-gradient-to-br from-white via-white to-brand-light/50 p-5 shadow-card">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Your appointment</h2>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ready ? 'bg-ok-light text-ok' : 'bg-brand-light text-brand'}`}>{ready ? 'Ready to send' : `${completedSteps} of 5 steps`}</span>
+          </div>
+          <div aria-label={`${completedSteps} of 5 booking steps complete`}>
+            <div className="mb-1.5 flex justify-between text-xs text-slate-500"><span>Booking progress</span><span>{completedSteps}/5</span></div>
+            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full rounded-full bg-gradient-to-r from-brand to-seafoam transition-all duration-300" style={{ width: `${completedSteps * 20}%` }} />
+            </div>
+          </div>
           {doctor ? (
-            <div className="flex items-center gap-3"><Avatar name={doctor.userId?.name} src={doctor.profileImage} /><div><p className="font-semibold">{doctor.userId?.name}</p><p className="text-sm text-slate-600">{doctor.specialty}</p></div></div>
+            <div className="flex items-center gap-3 rounded-xl bg-white/80 p-3 ring-1 ring-brand/10"><Avatar name={doctor.userId?.name} src={doctor.profileImage} /><div><p className="font-semibold">{doctor.userId?.name}</p><p className="text-sm text-slate-600">{doctor.specialty}</p></div></div>
           ) : <p className="text-sm text-slate-600">Choose a department and doctor to begin.</p>}
-          {date && <p className="text-sm"><span className="text-slate-500">Date</span><br /><span className="font-semibold">{fmtDate(date)}</span></p>}
-          {time && <p className="text-sm"><span className="text-slate-500">Time</span><br /><span className="font-semibold">{time}</span></p>}
-          {doctor?.consultationFee > 0 && <p className="text-sm"><span className="text-slate-500">Consultation fee</span><br /><span className="font-semibold">{money(doctor.consultationFee)}</span></p>}
+          {(department || date || time || doctor?.consultationFee > 0 || reason.trim()) && <dl className="space-y-2 rounded-xl bg-white/80 p-3 ring-1 ring-brand/10">
+            {department && <div className="flex justify-between gap-3 text-sm"><dt className="text-slate-500">Department</dt><dd className="text-right font-semibold">{department.name}</dd></div>}
+            {date && <div className="flex justify-between gap-3 text-sm"><dt className="text-slate-500">Date</dt><dd className="text-right font-semibold">{fmtDate(date)}</dd></div>}
+            {time && <div className="flex justify-between gap-3 text-sm"><dt className="text-slate-500">Time</dt><dd className="text-right font-semibold">{time}</dd></div>}
+            {doctor?.consultationFee > 0 && <div className="flex justify-between gap-3 border-t border-slate-100 pt-2 text-sm"><dt className="text-slate-500">Consultation fee</dt><dd className="text-right font-semibold">{money(doctor.consultationFee)}</dd></div>}
+            {reason.trim() && <div className="border-t border-slate-100 pt-2 text-sm"><dt className="text-slate-500">Reason for visit</dt><dd className="mt-1 break-words font-medium">{reason.trim()}</dd></div>}
+          </dl>}
           {error && <Alert title="Could not send your request" details={error.details}>{error.status === 409 ? `${error.message} Please choose another time.` : error.message}</Alert>}
-          <button className="btn-primary w-full !py-3" disabled={!ready || submitting}>
-            {submitting ? <Spinner className="h-4 w-4 !text-white" /> : <CalendarCheck className="h-4 w-4" aria-hidden="true" />} Request appointment
+          <button className="btn-primary w-full !py-3" disabled={!ready || submitting} aria-busy={submitting}>
+            {submitting ? <Spinner className="h-4 w-4 !text-white" /> : <CalendarCheck className="h-4 w-4" aria-hidden="true" />}
+            {submitting ? 'Sending request…' : ready ? 'Request appointment' : 'Complete booking to request'}
           </button>
           <p className="text-xs text-slate-500">The hospital reviews every request. You’ll be notified when it’s confirmed.</p>
         </div>

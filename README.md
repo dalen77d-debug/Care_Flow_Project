@@ -125,11 +125,18 @@ Copy-Item client/.env.example client/.env
 | `CANCELLATION_CUTOFF_HOURS` | Patient cancellation cutoff | `24` |
 | `QUEUE_POLICY` | Queue numbering policy | `on_check_in` |
 | `HOSPITAL_TIMEZONE` | IANA timezone for dates and slots | `Asia/Phnom_Penh` |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for profile pictures | Required for uploads |
+| `CLOUDINARY_API_KEY` | Cloudinary API key (server only) | Required for uploads |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret (server only) | Required for uploads |
 | `SEED_ADMIN_EMAIL` | Seed administrator email | `admin@careflow.local` |
 | `SEED_ADMIN_PASSWORD` | Seed administrator password | Change this before seeding |
 
 The server refuses to start if `MONGO_URI` or `JWT_SECRET` is missing, and
 rejects JWT secrets shorter than 32 characters.
+Create a Cloudinary account, copy its cloud name, API key, and API secret from
+the Cloudinary Console into `server/.env`, then restart the API. Profile picture
+uploads require all three values. Keep the API secret on the server; never add
+it to the client environment.
 
 ### Client variables
 
@@ -207,8 +214,9 @@ All API routes are mounted below `/api`.
 
 | Area | Base route | Purpose |
 |---|---|---|
-| Authentication | `/api/auth` | Register, login, logout, session, password change |
+| Authentication | `/api/auth` | Register, login, logout, session, self-profile, profile-picture upload/removal, password change |
 | Users | `/api/users` | User administration and password management |
+| Bulk imports | `/api/imports` | Admin-only CSV/XLSX preview and confirmed imports |
 | Administration | `/api/admin` | Settings and activity logs |
 | Departments | `/api/departments` | Department listing and management |
 | Doctors | `/api/doctors` | Doctor directory and doctor management |
@@ -224,6 +232,92 @@ All API routes are mounted below `/api`.
 Authentication uses an HTTP-only JWT cookie. The frontend calls
 `GET /api/auth/me` to restore the current user and does not store the token
 in JavaScript.
+
+## Administrator bulk deletion
+
+Doctor, Receptionist, and Department management pages support selecting records,
+reviewing a confirmation, and viewing per-record results. These endpoints require
+an authenticated administrator and accept JSON `ids` arrays containing 1–100
+unique MongoDB ObjectIds:
+
+| Endpoint | Behavior |
+|---|---|
+| `POST /api/doctors/bulk-delete` | Archives eligible doctor profiles and login accounts; blocks doctors with upcoming active appointments |
+| `POST /api/users/receptionists/bulk-delete` | Archives only receptionist login accounts |
+| `POST /api/departments/bulk-delete` | Permanently deletes only unused departments; blocks referenced departments |
+
+Department deletion can be safely replaced with archival by submitting
+`{ "ids": ["..."], "action": "archive" }` to the department endpoint. Archived
+doctors and receptionists cannot log in, and archived departments are excluded
+from normal lists. Admins can view archived doctors and departments with
+`?archived=true`, and archived user accounts with `status=deleted`. Medical,
+appointment, queue, schedule, and activity history is preserved.
+
+## Administrator bulk imports
+
+The Doctor, Receptionist, and Department management pages include **Add One**,
+**Import Multiple**, and **Download CSV Template** actions. Templates contain
+the required column headers. Fill one record per row, keep the header names
+unchanged, and upload either a `.csv` or `.xlsx` file. The preview is read-only
+with respect to MongoDB; records are written only after **Confirm Import**.
+Invalid and duplicate rows can be edited or removed before confirming.
+
+The Admin-only API uses multipart form uploads:
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/imports/departments/preview` | Parse and validate department rows |
+| `POST /api/imports/departments/confirm` | Revalidate and import department rows |
+| `POST /api/imports/doctors/preview` | Parse and validate doctor rows and department names |
+| `POST /api/imports/doctors/confirm` | Create doctor users, profiles, and default schedules |
+| `POST /api/imports/receptionists/preview` | Parse and validate receptionist rows |
+| `POST /api/imports/receptionists/confirm` | Create receptionist accounts |
+
+Preview accepts a `file` field. Confirm accepts the same file plus JSON
+`records` and `generatedPasswords` form fields. The server validates records
+again at confirmation, limits uploads to 5 MB and 500 rows, processes uploads
+in memory without temporary files, and returns per-row results for partial
+successes. Doctor profile creation uses a MongoDB transaction.
+
+Temporary passwords in uploaded files are never returned in previews, import
+results, or activity logs. If a password cell is blank, the browser generates
+a cryptographically random password. A one-time credentials CSV is offered
+for successful generated accounts; imported staff must change that password
+at first login. Store and distribute that file securely.
+
+The downloadable templates use these columns:
+
+```csv
+Department Name,Description,Location,Status
+Cardiology,Heart and vascular care,Building A,active
+```
+
+```csv
+Full Name,Email,Phone,Department,Specialty,License Number,Consultation Fee,Qualifications,Languages,Temporary Password
+Dr. Example,doctor@example.test,+1234567890,Cardiology,Cardiology,LIC-EXAMPLE-001,100,MD;MBBS,English;Thai,
+```
+
+```csv
+Full Name,Email,Phone,Temporary Password
+Example Receptionist,receptionist@example.test,+1234567891,
+```
+
+Leave `Temporary Password` empty to have the browser generate one securely.
+For example, the server can be started in PowerShell with:
+
+```powershell
+Set-Location .\server
+npm install
+npm run dev
+```
+
+Start the client in a second terminal:
+
+```powershell
+Set-Location .\client
+npm install
+npm run dev
+```
 
 ## Scheduling and queue behavior
 

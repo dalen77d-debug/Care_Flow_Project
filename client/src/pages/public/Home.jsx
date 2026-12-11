@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarCheck, Bell, Ticket, ShieldCheck, Clock, Stethoscope, Phone, Mail, MapPin, Search, CalendarPlus, CheckCircle2, ClipboardCheck } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Bell, Ticket, ShieldCheck, Clock, Phone, Mail, MapPin, Search, CalendarPlus, CheckCircle2, ClipboardCheck } from 'lucide-react';
 import useFetch from '../../hooks/useFetch';
 import DoctorCard from '../../components/DoctorCard';
+import DepartmentIcon from '../../components/ui/DepartmentIcon';
 import { Spinner } from '../../components/ui/Spinner';
 
 // Sample ticket only: it shows what patients see once checked in. Real numbers come from /queue.
@@ -12,7 +13,7 @@ function QueueTicket() {
       <div className="overflow-hidden rounded-3xl bg-white shadow-lift ring-1 ring-slate-200">
         <div className="flex items-center justify-between bg-brand px-5 py-3 text-white">
           <span className="text-sm font-semibold">Cardiology · Room 4</span>
-          <span className="flex items-center gap-2 text-xs font-medium"><span className="live-dot h-2 w-2 rounded-full bg-[#5BE3A4]" /> Live</span>
+          <span className="flex items-center gap-2 text-xs font-medium"><span className="live-dot h-2 w-2 rounded-full bg-ok" /> Live</span>
         </div>
         <div className="grid grid-cols-2 divide-x divide-dashed divide-slate-300 px-2 py-6 text-center">
           <div><p className="text-xs font-medium text-slate-500">Now serving</p><p className="font-display text-6xl font-bold text-ink">014</p></div>
@@ -47,7 +48,7 @@ export default function Home() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_rgba(152,232,222,0.34),_transparent_42%),linear-gradient(180deg,_#F2EAFE_0%,_#FFFFFF_78%)]">
+      <section className="home-hero relative overflow-hidden">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
           <div>
             <h1 className="text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">Book your visit. Know exactly when you’re next.</h1>
@@ -66,16 +67,28 @@ export default function Home() {
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6" aria-labelledby="dep-h">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><h2 id="dep-h" className="text-3xl font-bold">Departments</h2><p className="mt-2 text-slate-600">Care across the specialties our patients ask for most.</p></div>
-          <Link to="/departments" className="text-sm font-semibold text-brand hover:underline">See all departments</Link>
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-seafoam-dark">Find your care team</p>
+            <h2 id="dep-h" className="text-3xl font-bold">Explore departments</h2>
+            <p className="mt-2 text-slate-600">Care across the specialties our patients ask for most.</p>
+          </div>
+          <Link to="/departments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition-colors hover:underline">
+            See all departments <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
         {deps.loading ? <div className="py-10 text-center"><Spinner /></div> : (
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {(deps.data || []).slice(0, 8).map((d) => (
               <li key={d._id}>
-                <Link to={`/doctors?departmentId=${d._id}`} className="card flex h-full items-start gap-3 p-4 transition-shadow hover:shadow-lift">
-                  <span className="rounded-xl bg-brand-light p-2.5 text-brand"><Stethoscope className="h-5 w-5" aria-hidden="true" /></span>
-                  <span><span className="block font-semibold">{d.name}</span><span className="text-sm text-slate-500">{d.doctorCount} {d.doctorCount === 1 ? 'doctor' : 'doctors'}</span></span>
+                <Link to={`/doctors?departmentId=${d._id}`} className="department-tile card group flex h-full min-h-28 items-center gap-3 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+                  <span className="department-tile-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"><DepartmentIcon name={d.name} className="h-5 w-5" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink">{d.name}</span>
+                    <span className="mt-0.5 block text-sm text-slate-500">{d.doctorCount} {d.doctorCount === 1 ? 'doctor' : 'doctors'}</span>
+                  </span>
+                  <span className="department-tile-arrow flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-200">
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
                 </Link>
               </li>
             ))}
@@ -124,7 +137,7 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6" aria-labelledby="cta-h">
-        <div className="grid gap-8 rounded-3xl bg-gradient-to-br from-[#2B1745] via-[#3C1D63] to-brand p-8 text-white shadow-lift sm:p-12 lg:grid-cols-2">
+        <div className="cta-gradient grid gap-8 rounded-3xl p-8 text-white shadow-lift sm:p-12 lg:grid-cols-2">
           <div>
             <h2 id="cta-h" className="text-3xl font-bold">Ready to book?</h2>
             <p className="mt-3 text-slate-300">Create an account in a minute, then choose your doctor and time.</p>

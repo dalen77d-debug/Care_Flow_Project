@@ -25,6 +25,9 @@ const updateUserSchema = z.object({
 
 const resetPasswordSchema = z.object({ newPassword: passwordRule });
 const changePasswordSchema = z.object({ currentPassword: z.string().min(1), newPassword: passwordRule });
+const selfUpdateAccountSchema = z.object({
+  phone: z.string().trim().regex(/^[+\d][\d\s-]{6,19}$/, 'Invalid phone number'),
+}).strict();
 
 const settingsSchema = z.object({
   hospitalName: z.string().trim().min(2).max(120).optional(),
@@ -37,4 +40,7 @@ const settingsSchema = z.object({
   maxAdvanceBookingDays: z.number().int().min(1).max(365).optional(),
 }).strict();
 
-module.exports = { createStaffSchema, createReceptionistSchema, updateUserSchema, resetPasswordSchema, changePasswordSchema, settingsSchema };
+module.exports = {
+  createStaffSchema, createReceptionistSchema, updateUserSchema, resetPasswordSchema,
+  changePasswordSchema, selfUpdateAccountSchema, settingsSchema,
+};

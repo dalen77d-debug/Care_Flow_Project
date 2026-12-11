@@ -6,11 +6,12 @@ const asyncHandler = require('../utils/asyncHandler');
 const { nextId } = require('../utils/idGenerator');
 const { logActivity } = require('../utils/activityLogger');
 const { parsePagination, pageMeta, escapeRegex } = require('../utils/pagination');
+const { deleteAvatar, isPublicIdFor } = require('../services/profileImageStorage');
 
 const isAdmin = (req) => req.user?.role === 'admin';
 const PUBLIC_HIDDEN = '-licenseNumber -isVerified -__v';
 const populate = [
-  { path: 'userId', select: 'name email phone isActive' },
+  { path: 'userId', select: 'name email phone isActive deletedAt' },
   { path: 'departmentId', select: 'name departmentId status' },
 ];
 
@@ -21,6 +22,11 @@ const canSeeFully = (req, doctor) =>
 exports.list = asyncHandler(async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query, 12);
   const filter = {};
+  if (isAdmin(req)) {
+    const archivedUsers = await User.find({ role: 'doctor', deletedAt: { $ne: null } }).distinct('_id');
+    if (req.query.archived === 'true') filter.userId = { $in: archivedUsers };
+    else filter.userId = { $nin: archivedUsers };
+  }
   if (!isAdmin(req)) { filter.status = 'active'; filter.isVerified = true; }
   else if (req.query.status) filter.status = req.query.status;
   if (req.query.departmentId) filter.departmentId = req.query.departmentId;
@@ -56,6 +62,7 @@ exports.create = asyncHandler(async (req, res) => {
   if (await User.exists({ email })) throw new AppError('An account with this email already exists', 409);
   const dep = await Department.findById(profile.departmentId);
   if (!dep) throw new AppError('Department not found', 404);
+  if (dep.status !== 'active' || dep.archivedAt) throw new AppError('Department is not active', 409);
   if (await Doctor.exists({ licenseNumber: profile.licenseNumber })) throw new AppError('License number already registered', 409);
 
   const session = await mongoose.startSession();
@@ -87,13 +94,43 @@ exports.update = asyncHandler(async (req, res) => {
 
   if (profile.licenseNumber && profile.licenseNumber !== doctor.licenseNumber &&
       (await Doctor.exists({ licenseNumber: profile.licenseNumber }))) throw new AppError('License number already registered', 409);
-  if (profile.departmentId && !(await Department.exists({ _id: profile.departmentId }))) throw new AppError('Department not found', 404);
+  if (profile.departmentId) {
+    const department = await Department.findById(profile.departmentId);
+    if (!department) throw new AppError('Department not found', 404);
+    if (department.status !== 'active' || department.archivedAt) throw new AppError('Department is not active', 409);
+  }
 
   if (profile.status && profile.status !== 'active' && profile.status !== doctor.status) await assertNoUpcoming(doctor._id);
 
+  const updatesAccountImage = Object.prototype.hasOwnProperty.call(profile, 'profileImage');
+  let linkedUser;
+  let oldCloudPublicId;
+  if (name || phone || updatesAccountImage) {
+    linkedUser = await User.findById(doctor.userId).select(updatesAccountImage ? '+profileImagePublicId' : '');
+    if (!linkedUser) throw new AppError('Doctor account not found', 404);
+    if (name) linkedUser.name = name;
+    if (phone) linkedUser.phone = phone;
+    if (updatesAccountImage) {
+      const newImage = profile.profileImage || null;
+      if (newImage !== linkedUser.profileImage) {
+        if (isPublicIdFor(linkedUser._id, linkedUser.profileImagePublicId)) {
+          oldCloudPublicId = linkedUser.profileImagePublicId;
+          linkedUser.profileImagePublicId = null;
+        }
+        linkedUser.profileImage = newImage;
+      }
+    }
+  }
+
   Object.assign(doctor, profile);
   await doctor.save();
-  if (name || phone) await User.findByIdAndUpdate(doctor.userId, { ...(name && { name }), ...(phone && { phone }) });
+  if (linkedUser?.isModified()) await linkedUser.save();
+  if (oldCloudPublicId) {
+    const result = await deleteAvatar(oldCloudPublicId);
+    if (!['ok', 'not found'].includes(result.result)) {
+      throw new AppError('Previous profile picture could not be removed from image storage', 502);
+    }
+  }
 
   await logActivity({ userId: req.user._id, action: 'DOCTOR_UPDATED', entity: 'Doctor', entityId: doctor._id,
     description: `Updated doctor ${doctor.doctorId} (${Object.keys(parsed.data).join(', ')})`, ip: req.ip });

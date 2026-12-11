@@ -29,6 +29,7 @@ import PatientRegistration from './pages/reception/PatientRegistration';
 import PatientSearch from './pages/reception/PatientSearch';
 import AppointmentCheckIn from './pages/reception/AppointmentCheckIn';
 import QueueManagement from './pages/reception/QueueManagement';
+import AccountProfile from './pages/shared/AccountProfile';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminDoctors from './pages/admin/AdminDoctors';
@@ -75,7 +76,7 @@ export default function App() {
       {roleRoutes('/patient', 'patient', {
         index: <PatientDashboard />,
         pages: {
-          doctors: <Doctors />, book: <BookAppointment />, appointments: <MyAppointments />, 'appointments/:id': <AppointmentDetails />,
+          doctors: <Doctors />, 'doctors/:id': <DoctorDetails patientMode />, book: <BookAppointment />, appointments: <MyAppointments />, 'appointments/:id': <AppointmentDetails />,
           queue: <QueueTracking />, notifications: <Notifications />, profile: <PatientProfile />,
         },
       })}
@@ -85,7 +86,7 @@ export default function App() {
       })}
       {roleRoutes('/receptionist', 'receptionist', {
         index: <ReceptionDashboard />,
-        pages: { register: <PatientRegistration />, patients: <PatientSearch />, 'check-in': <AppointmentCheckIn />, queue: <QueueManagement />, notifications: <Notifications /> },
+        pages: { register: <PatientRegistration />, patients: <PatientSearch />, 'check-in': <AppointmentCheckIn />, queue: <QueueManagement />, notifications: <Notifications />, profile: <AccountProfile /> },
       })}
       {roleRoutes('/admin', 'admin', {
         index: <AdminDashboard />,
@@ -94,7 +95,7 @@ export default function App() {
           patients: <AdminResourceList kind="patients" />, doctors: <AdminDoctors />,
           receptionists: <AdminResourceList kind="receptionists" />, departments: <AdminDepartments />,
           schedules: <AdminSchedules />, reports: <AdminReports />, users: <AdminUsers />,
-          settings: <AdminSettings />, notifications: <Notifications />,
+          settings: <AdminSettings />, notifications: <Notifications />, profile: <AccountProfile />,
         },
       })}
 

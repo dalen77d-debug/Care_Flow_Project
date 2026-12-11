@@ -32,7 +32,7 @@ export function AppointmentTable({rows=[],showPatient=true,showDoctor=false}) {
  return (
   <div className="w-full overflow-x-auto">
    <table className={`${rows.length ? 'min-w-[720px]' : 'min-w-full'} w-full table-fixed text-left text-sm`}>
-    <thead className="bg-[#FAF8FD] text-[11px] uppercase tracking-wide text-slate-500">
+    <thead className="bg-table text-[11px] uppercase tracking-wide text-slate-500">
      <tr>
       <th className="w-[18%] px-4 py-3 font-semibold">Reference</th>
       {showPatient&&<th className="w-[25%] px-4 py-3 font-semibold">Patient</th>}

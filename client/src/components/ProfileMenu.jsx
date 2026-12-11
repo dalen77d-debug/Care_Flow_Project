@@ -26,7 +26,7 @@ export default function ProfileMenu() {
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-surface" aria-expanded={open} aria-label="Account menu">
-        <Avatar name={user.name} className="h-8 w-8 text-xs" />
+        <Avatar name={user.name} src={user.profileImage} className="h-8 w-8 text-xs" />
         <span className="hidden text-left leading-tight sm:block">
           <span className="block max-w-[10rem] truncate text-sm font-semibold">{user.name}</span>
           <span className="block text-xs text-slate-500">{ROLE_LABEL[user.role]}</span>

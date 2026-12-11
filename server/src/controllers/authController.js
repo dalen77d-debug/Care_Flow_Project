@@ -42,7 +42,7 @@ exports.login = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email }).select('+password');
   // Same message for unknown email / wrong password: no account enumeration.
   if (!user || !(await user.comparePassword(password))) throw new AppError('Invalid email or password', 401);
-  if (!user.isActive) throw new AppError('This account has been deactivated', 403);
+  if (!user.isActive || user.deletedAt) throw new AppError('This account has been deactivated', 403);
 
   user.lastLoginAt = new Date();
   await user.save({ validateBeforeSave: false });
@@ -60,6 +60,15 @@ exports.me = asyncHandler(async (req, res) => {
   let profile = null;
   if (req.user.role === 'patient') profile = await Patient.findOne({ userId: req.user._id });
   res.json({ success: true, user: req.user, profile });
+});
+
+exports.updateAccountProfile = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  user.phone = req.body.phone;
+  await user.save();
+  await logActivity({ userId: user._id, action: 'PROFILE_UPDATED', entity: 'User', entityId: user._id,
+    description: 'User updated own contact phone', ip: req.ip });
+  res.json({ success: true, data: user });
 });
 
 exports.changePassword = asyncHandler(async (req, res) => {
